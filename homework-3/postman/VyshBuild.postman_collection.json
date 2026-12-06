@@ -1,0 +1,247 @@
+{
+  "info": {
+    "name": "ВышBuild",
+    "description": "Запускать из корня homework-3 при работающей системе. Команда: postman collection run postman/VyshBuild.postman_collection.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "assignment_id",
+      "value": "hw3"
+    },
+    {
+      "key": "student_id",
+      "value": "student-postman"
+    },
+    {
+      "key": "submission_id",
+      "value": ""
+    },
+    {
+      "key": "report_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Gateway доступен",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Отправить работу и получить результат",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student_id",
+              "value": "{{student_id}}",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": "examples/valid-go.zip"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json();",
+              "  pm.test('Сценарий завершён, проверка пройдена', function () {",
+              "    pm.expect(data.submission.status).to.eql('completed');",
+              "    pm.expect(data.report.status).to.eql('completed');",
+              "    pm.expect(data.report.success).to.eql(true);",
+              "    pm.expect(data.submission.report_id).to.eql(data.report.id);",
+              "    pm.expect(data.report.submission_id).to.eql(data.submission.id);",
+              "  });",
+              "  pm.collectionVariables.set('submission_id', data.submission.id);",
+              "  pm.collectionVariables.set('report_id', data.report.id);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Получить сохранённую сдачу",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/submissions/{{submission_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 и правильная сдача', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('submission_id'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Получить отчёт",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/reports/{{report_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200 и правильный отчёт', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('report_id'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Отчёты и сводка по заданию",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/assignments/{{assignment_id}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200, сводка соответствует списку', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.assignment_id).to.eql(pm.collectionVariables.get('assignment_id'));",
+              "  pm.expect(data.summary.total_reports).to.eql(data.reports.length);",
+              "  pm.expect(data.summary.successful + data.summary.unsuccessful).to.eql(data.summary.total_reports);",
+              "  const ids = data.reports.map(function (report) { return report.id; });",
+              "  pm.expect(ids).to.include(pm.collectionVariables.get('report_id'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Неверный ID отчёта (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/reports/wrong-id"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400 и сообщение ошибки', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Несуществующий отчёт (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/reports/00000000000000000000000000000000"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', function () {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Отправка без файла (400)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/submissions",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "student_id",
+              "value": "{{student_id}}",
+              "type": "text"
+            },
+            {
+              "key": "assignment_id",
+              "value": "{{assignment_id}}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

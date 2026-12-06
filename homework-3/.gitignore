@@ -1,0 +1,15 @@
+/data/
+
+/bin/
+/store
+/analyze
+/gateway
+/store.exe
+/analyze.exe
+/gateway.exe
+
+/coverage.out
+/downloaded-go.mod
+*.log
+
+.env

@@ -1,0 +1,55 @@
+services:
+  store:
+    build:
+      context: .
+      target: final
+      args:
+        SERVICE: store
+    environment:
+      HTTP_ADDR: ":8080"
+      DATA_DIR: "/data"
+    ports:
+      - "8080:8080"
+    volumes:
+      - store-data:/data
+
+  analyze:
+    build:
+      context: .
+      target: final
+      args:
+        SERVICE: analyze
+    environment:
+      HTTP_ADDR: ":8081"
+      DATA_DIR: "/data"
+      STORE_URL: "http://store:8080"
+    ports:
+      - "8081:8081"
+    volumes:
+      - analyze-data:/data
+    depends_on:
+      - store
+
+  gateway:
+    build:
+      context: .
+      target: final
+      args:
+        SERVICE: gateway
+    environment:
+      HTTP_ADDR: ":8082"
+      DATA_DIR: "/data"
+      STORE_URL: "http://store:8080"
+      ANALYZE_URL: "http://analyze:8081"
+    ports:
+      - "8082:8082"
+    volumes:
+      - gateway-data:/data
+    depends_on:
+      - store
+      - analyze
+
+volumes:
+  store-data:
+  analyze-data:
+  gateway-data:
